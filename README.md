@@ -5,6 +5,7 @@ A mobile-first 3D multiplayer action-survival game prototype built with Godot 4.
 ## Direction
 - Original BIGICO game world (not a copy of another game's assets or branding)
 - Third-person movement and camera
+- Mobile hold-to-move joystick, right-side camera drag and jump control (prototype)
 - Multiplayer-ready architecture (authoritative networking is the next milestone)
 - Android-first performance target
 
@@ -18,7 +19,7 @@ This repository starts with a small Godot 4 project and a playable 3D test arena
 
 ## Roadmap
 1. 3D arena, player movement and follow camera
-2. Touch controls and mobile HUD
+2. Mobile touch HUD and headless scene smoke tests
 3. Network session/lobby and server-authoritative player sync
 4. Combat, pickups, safe-zone pressure and match loop
 5. Android export and device testing
