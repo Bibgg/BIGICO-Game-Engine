@@ -28,3 +28,11 @@ This repository starts with a small Godot 4 project and a playable 3D test arena
 - `scripts/` gameplay scripts
 - `assets/` original art/audio assets (add only assets you have rights to)
 - `.github/workflows/` CI checks
+
+
+## Creator tools and MCP
+- Creator/editor plan: see [`EDITOR_ROADMAP.md`](EDITOR_ROADMAP.md).
+- Local AI authoring bridge (MCP): see [`MCP_SETUP.md`](MCP_SETUP.md).
+- MCP can inspect and safely create project scripts/scenes and run Godot headless validation on a machine where Godot is installed. It is a developer tool, not the game's online multiplayer server.
+
+The visual all-in-one editor and production multiplayer server are planned stages; this repository is an early prototype.
