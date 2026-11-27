@@ -37,10 +37,12 @@ func _input(event: InputEvent) -> void:
 func _handle_touch(event: InputEventScreenTouch) -> void:
 	var point := event.position
 	if event.pressed:
-		if _is_jump_area(point) and _jump_finger == -1:
-			_jump_finger = event.index
-			jump_requested.emit()
+		if _is_jump_area(point):
+			if _jump_finger == -1:
+				_jump_finger = event.index
+				jump_requested.emit()
 			get_viewport().set_input_as_handled()
+			return
 		elif point.x < size.x * 0.48 and _stick_finger == -1:
 			_stick_finger = event.index
 			_stick_origin = point
