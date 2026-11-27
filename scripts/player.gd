@@ -42,7 +42,7 @@ func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
 
-	var keyboard_input := Input.get_vector("ui_left", "ui_right", "ui_up", "ui_down")
+	var keyboard_input := _get_keyboard_input()
 	var input_vector := _touch_move if _touch_move.length() > 0.05 else keyboard_input
 	var move_direction := (transform.basis * Vector3(input_vector.x, 0.0, input_vector.y)).normalized()
 
@@ -52,6 +52,18 @@ func _physics_process(delta: float) -> void:
 	velocity.x = move_toward(velocity.x, target_x, rate * delta)
 	velocity.z = move_toward(velocity.z, target_z, rate * delta)
 	move_and_slide()
+
+func _get_keyboard_input() -> Vector2:
+	var direction := Vector2.ZERO
+	if Input.is_key_pressed(KEY_A) or Input.is_key_pressed(KEY_LEFT):
+		direction.x -= 1.0
+	if Input.is_key_pressed(KEY_D) or Input.is_key_pressed(KEY_RIGHT):
+		direction.x += 1.0
+	if Input.is_key_pressed(KEY_W) or Input.is_key_pressed(KEY_UP):
+		direction.y -= 1.0
+	if Input.is_key_pressed(KEY_S) or Input.is_key_pressed(KEY_DOWN):
+		direction.y += 1.0
+	return direction.normalized()
 
 func _on_touch_move_changed(direction: Vector2) -> void:
 	_touch_move = direction.limit_length(1.0)
