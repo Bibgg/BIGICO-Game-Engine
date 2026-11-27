@@ -93,7 +93,8 @@ jobs:
           set -euxo pipefail
           test -s build/BIGICO-Danger-Arena.apk
           ls -lh build/BIGICO-Danger-Arena.apk
-          /usr/lib/android-sdk/build-tools/34.0.0/aapt dump badging build/BIGICO-Danger-Arena.apk | head -n 5
+          /usr/lib/android-sdk/build-tools/34.0.0/aapt dump badging build/BIGICO-Danger-Arena.apk > build/apk-badging.txt
+          sed -n "1,5p" build/apk-badging.txt
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
