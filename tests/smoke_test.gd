@@ -12,13 +12,13 @@ func _run_smoke_test() -> void:
 	root.add_child(instance)
 	await process_frame
 
-	var player := instance.get_node_or_null("Player")
-	var camera := instance.get_node_or_null("Player/CameraPivot/Camera3D")
+	var player := instance.get_node_or_null("Player") as CharacterBody3D
+	var camera := instance.get_node_or_null("Player/CameraPivot/Camera3D") as Camera3D
 	var controls := instance.get_node_or_null("HUD/MobileControls")
-	if not player is CharacterBody3D:
+	if player == null:
 		_fail("Player node is missing or is not CharacterBody3D.")
 		return
-	if not camera is Camera3D or not camera.current:
+	if camera == null or not camera.current:
 		_fail("Follow camera is missing or not current.")
 		return
 	if not controls is Control:
@@ -29,7 +29,24 @@ func _run_smoke_test() -> void:
 			_fail("Mobile controls missing signal: " + signal_name)
 			return
 
-	print("BIGICO smoke test passed: main scene, player, camera and touch controls.")
+	controls.emit_signal("move_changed", Vector2(0.0, -1.0))
+	await physics_frame
+	if player.velocity.z >= -0.01:
+		_fail("Touch joystick signal did not move the player forward.")
+		return
+
+	for frame in range(40):
+		await physics_frame
+	if not player.is_on_floor():
+		_fail("Player did not settle onto the arena floor.")
+		return
+	controls.emit_signal("jump_requested")
+	await physics_frame
+	if player.velocity.y <= 0.0:
+		_fail("Jump signal did not apply upward velocity.")
+		return
+
+	print("BIGICO smoke test passed: scene, camera, touch movement, floor collision and jump.")
 	quit(0)
 
 func _fail(message: String) -> void:
