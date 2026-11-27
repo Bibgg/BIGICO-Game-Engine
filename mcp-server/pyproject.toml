@@ -7,7 +7,7 @@ name = "bigico-engine-mcp"
 version = "0.1.0"
 description = "MCP tools for creating and managing BIGICO Godot game projects"
 requires-python = ">=3.10"
-dependencies = ["mcp>=1.0.0"]
+dependencies = ["mcp>=1.0.0,<2"]
 
 [project.scripts]
 bigico-engine-mcp = "bigico_engine_mcp.server:main"
