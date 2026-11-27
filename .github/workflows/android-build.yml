@@ -46,7 +46,7 @@ jobs:
       - name: Configure Android SDK for Godot 4.3
         shell: bash
         run: |
-          set -euxo pipefail
+          set -eux
           SDK_ROOT="${ANDROID_HOME:-/usr/lib/android-sdk}"
           JAVA_ROOT="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
           SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
