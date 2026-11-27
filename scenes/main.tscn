@@ -1,4 +1,4 @@
-[gd_scene load_steps=7 format=3]
+[gd_scene load_steps=8 format=3]
 
 [ext_resource type="Script" path="res://scripts/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scripts/mobile_controls.gd" id="2_mobile_controls"]
@@ -12,6 +12,9 @@ ambient_light_energy = 0.7
 
 [sub_resource type="PlaneMesh" id="FloorMesh"]
 size = Vector2(60, 60)
+
+[sub_resource type="BoxShape3D" id="FloorCollision"]
+size = Vector3(60, 1, 60)
 
 [sub_resource type="CapsuleShape3D" id="PlayerCapsule"]
 radius = 0.45
@@ -34,6 +37,12 @@ shadow_enabled = true
 [node name="ArenaFloor" type="MeshInstance3D" parent="."]
 position = Vector3(0, -0.5, 0)
 mesh = SubResource("FloorMesh")
+
+[node name="ArenaFloorBody" type="StaticBody3D" parent="."]
+position = Vector3(0, -1.0, 0)
+
+[node name="FloorCollision" type="CollisionShape3D" parent="ArenaFloorBody"]
+shape = SubResource("FloorCollision")
 
 [node name="Player" type="CharacterBody3D" parent="."]
 position = Vector3(0, 1, 0)
