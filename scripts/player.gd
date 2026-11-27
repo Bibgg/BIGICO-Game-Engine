@@ -12,8 +12,8 @@ extends CharacterBody3D
 var gravity: float = float(ProjectSettings.get_setting("physics/3d/default_gravity"))
 var _touch_move: Vector2 = Vector2.ZERO
 
-@onready var camera_pivot: Node3D = get_node_or_null("CameraPivot")
-@onready var mobile_controls: Control = get_node_or_null("../HUD/MobileControls")
+@onready var camera_pivot := get_node_or_null("CameraPivot") as Node3D
+@onready var mobile_controls := get_node_or_null("../HUD/MobileControls") as Control
 
 func _ready() -> void:
 	if camera_pivot == null:
@@ -41,6 +41,8 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if not is_on_floor():
 		velocity.y -= gravity * delta
+	elif Input.is_action_just_pressed("ui_accept"):
+		velocity.y = jump_velocity
 
 	var keyboard_input := _get_keyboard_input()
 	var input_vector := _touch_move if _touch_move.length() > 0.05 else keyboard_input
