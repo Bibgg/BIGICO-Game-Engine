@@ -8,56 +8,92 @@ on:
       - "**.gd"
       - "**.tscn"
       - "**.godot"
+      - "tests/**"
+      - "mcp-server/**"
       - "export_presets.cfg"
+      - "README.md"
       - ".github/workflows/android-build.yml"
 
 permissions:
   contents: read
 
 jobs:
+  test-mcp:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install MCP package
+        run: python -m pip install -e ./mcp-server
+
+      - name: Run MCP safety and logic tests
+        run: python -m unittest discover -s mcp-server/tests -v
+
   export-android:
     runs-on: ubuntu-24.04
     container:
-      # The image publishes Godot version tags as 4.3, not 4.3.0.
       image: barichello/godot-ci:4.3
     steps:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Configure Godot export templates and Android settings
+      - name: Configure Android SDK for Godot 4.3
+        shell: bash
         run: |
-          mkdir -p ~/.local/share/godot/export_templates ~/.config
-          if [ -d /root/.config/godot ]; then
-            cp -a /root/.config/godot ~/.config/
-          fi
-          if [ -d /root/.local/share/godot/export_templates/4.3.stable ]; then
-            cp -a /root/.local/share/godot/export_templates/4.3.stable ~/.local/share/godot/export_templates/
-          fi
-
-      - name: Install Android SDK 34 packages
-        run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/root/android-sdk}}"
+          set -euxo pipefail
+          SDK_ROOT="${ANDROID_HOME:-/usr/lib/android-sdk}"
+          JAVA_ROOT="${JAVA_HOME:-/usr/lib/jvm/java-17-openjdk-amd64}"
           SDKMANAGER="$(command -v sdkmanager || find "$SDK_ROOT" -type f -name sdkmanager -print -quit)"
-          if [ -z "$SDKMANAGER" ]; then
-            echo "sdkmanager not found; SDK root: $SDK_ROOT"
-            exit 1
-          fi
+          test -n "$SDKMANAGER"
+          test -x "$JAVA_ROOT/bin/java"
           yes | "$SDKMANAGER" --sdk_root="$SDK_ROOT" --licenses >/dev/null
-          "$SDKMANAGER" --sdk_root="$SDK_ROOT" "platform-tools" "platforms;android-34" "build-tools;34.0.0"
+          "$SDKMANAGER" --sdk_root="$SDK_ROOT" \
+            "platform-tools" \
+            "platforms;android-34" \
+            "build-tools;34.0.0" \
+            "cmdline-tools;latest" \
+            "cmake;3.10.2.4988404" \
+            "ndk;23.2.8568313"
+          mkdir -p "$HOME/.config/godot"
+          cat > "$HOME/.config/godot/editor_settings-4.3.tres" <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_ROOT"
+          export/android/android_sdk_path = "$SDK_ROOT"
+          export/android/debug_keystore = "/root/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          export/android/force_system_user = false
+          export/android/timestamping_authority_url = ""
+          export/android/shutdown_adb_on_exit = true
+          EOF
+          test -f /root/debug.keystore
+          "$SDK_ROOT/platform-tools/adb" version
 
       - name: Prepare build folder
         run: mkdir -p build
 
-      - name: Import and validate project
+      - name: Import and validate Godot project
         run: godot --headless --editor --path . --quit
+
+      - name: Run gameplay scene smoke test
+        run: godot --headless --path . --script res://tests/smoke_test.gd
 
       - name: Export debug APK
         run: godot --headless --path . --export-debug "Android" build/BIGICO-Danger-Arena.apk
 
-      - name: Verify APK
+      - name: Verify APK package
         run: |
+          set -euxo pipefail
           test -s build/BIGICO-Danger-Arena.apk
           ls -lh build/BIGICO-Danger-Arena.apk
+          /usr/lib/android-sdk/build-tools/34.0.0/aapt dump badging build/BIGICO-Danger-Arena.apk | head -n 5
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
