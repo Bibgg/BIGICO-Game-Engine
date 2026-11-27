@@ -12,4 +12,4 @@ The APK is a **debug/test build**, not a production Play Store release. A produc
 
 A separate AAB export still needs to be configured and verified; changing an APK filename to `.aab` does not create an Android App Bundle.
 
-This is an early Godot prototype build; online multiplayer, full editor tools, and touch controls are still under development.
+This is an early Godot prototype build. It includes a prototype touch joystick, camera drag and jump control; online multiplayer, the full visual editor, combat and production-ready game systems are not implemented yet.
