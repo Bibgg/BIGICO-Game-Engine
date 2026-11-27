@@ -1,0 +1,52 @@
+name: BIGICO Android Build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "**.gd"
+      - "**.tscn"
+      - "**.godot"
+      - "export_presets.cfg"
+      - ".github/workflows/android-build.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  export-android:
+    runs-on: ubuntu-latest
+    container:
+      image: barichello/godot-ci:4.3.0
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Prepare build folder
+        run: mkdir -p build
+
+      - name: Import project resources
+        run: godot --headless --editor --path . --quit
+
+      - name: Export debug APK
+        run: godot --headless --path . --export-debug "Android" build/BIGICO-Danger-Arena.apk
+
+      - name: Export debug AAB
+        run: godot --headless --path . --export-debug "Android" build/BIGICO-Danger-Arena.aab
+
+      - name: Verify outputs
+        run: |
+          test -s build/BIGICO-Danger-Arena.apk
+          test -s build/BIGICO-Danger-Arena.aab
+          ls -lh build/BIGICO-Danger-Arena.apk build/BIGICO-Danger-Arena.aab
+
+      - name: Upload APK and AAB
+        uses: actions/upload-artifact@v4
+        with:
+          name: BIGICO-Android-APK-and-AAB
+          path: |
+            build/BIGICO-Danger-Arena.apk
+            build/BIGICO-Danger-Arena.aab
+          if-no-files-found: error
+          retention-days: 14
