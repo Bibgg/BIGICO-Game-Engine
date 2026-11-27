@@ -29,10 +29,19 @@ func _run_smoke_test() -> void:
 			_fail("Mobile controls missing signal: " + signal_name)
 			return
 
+	var move_callback := Callable(player, "_on_touch_move_changed")
+	if not controls.is_connected("move_changed", move_callback):
+		_fail("Player is not connected to the touch joystick move_changed signal.")
+		return
+	var start_position := player.global_position
 	controls.emit_signal("move_changed", Vector2(0.0, -1.0))
-	await physics_frame
-	if player.velocity.z >= -0.01:
-		_fail("Touch joystick signal did not move the player forward.")
+	if player.get("_touch_move") != Vector2(0.0, -1.0):
+		_fail("Joystick signal reached no movement input; received: " + str(player.get("_touch_move")))
+		return
+	for frame in range(3):
+		await physics_frame
+	if player.velocity.z >= -0.01 and player.global_position.z >= start_position.z:
+		_fail("Joystick input was received but did not move the player. velocity=" + str(player.velocity) + " position_delta=" + str(player.global_position - start_position))
 		return
 
 	for frame in range(40):
