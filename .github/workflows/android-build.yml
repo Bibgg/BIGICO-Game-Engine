@@ -107,14 +107,32 @@ jobs:
       - name: Prepare build folder
         run: mkdir -p build
 
+      - name: Diagnose Android export configuration
+        shell: bash
+        run: |
+          set -euxo pipefail
+          echo "HOME=$HOME"
+          echo "JAVA_HOME=$JAVA_HOME"
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          java -version
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -x "$ANDROID_HOME/build-tools/34.0.0/aapt"
+          test -d "$HOME/.config/godot"
+          cat "$HOME/.config/godot/editor_settings-4.3.tres"
+          find "$HOME/.local/share/godot/export_templates/4.3.stable" -maxdepth 1 -type f -printf '%f %s bytes\\n' | sort
+
       - name: Import and validate Godot project
-        run: godot --headless --editor --path . --quit
+        run: godot --headless --editor --path . --quit --verbose
 
       - name: Run gameplay scene smoke test
         run: godot --headless --path . --script res://tests/smoke_test.gd
 
-      - name: Export debug APK
-        run: godot --headless --path . --export-debug "Android" build/BIGICO-Danger-Arena.apk
+      - name: Export debug APK with diagnostics
+        shell: bash
+        run: |
+          set -o pipefail
+          godot --headless --path . --export-debug "Android" build/BIGICO-Danger-Arena.apk --verbose 2>&1 | tee build/android-export.log
 
       - name: Verify APK package
         run: |
