@@ -1,0 +1,5 @@
+export function createBattleState(rounds = 3) { return { rounds, round: 1, activePlayer: 1, status: "waiting", scores: { 1: 0, 2: 0 } }; }
+export function startBattle(s) { return s.status === "finished" ? s : { ...s, status: "active", activePlayer: 1 }; }
+export function awardPoint(s, player = s.activePlayer) { if (s.status !== "active" || (player !== 1 && player !== 2)) return s; return { ...s, scores: { ...s.scores, [player]: s.scores[player] + 1 } }; }
+export function nextTurn(s) { if (s.status !== "active") return s; if (s.activePlayer === 1) return { ...s, activePlayer: 2 }; if (s.round >= s.rounds) return { ...s, status: "finished" }; return { ...s, round: s.round + 1, activePlayer: 1 }; }
+export function formatTime(n) { const v = Math.max(0, Math.floor(n)); return String(Math.floor(v / 60)).padStart(2,"0") + ":" + String(v % 60).padStart(2,"0"); }
