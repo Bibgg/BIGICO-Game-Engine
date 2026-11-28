@@ -3,43 +3,74 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+
 permissions:
   contents: read
+
 jobs:
   android:
+    name: Test and build Android APK + AAB
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - uses: actions/setup-java@v4
+          cache: npm
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 17
-      - uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
-      - name: Install packages
-        run: npm install
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        shell: bash
+        run: |
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
       - name: Test battle logic
         run: npm test
+
       - name: Build 3D web app
         run: npm run build
-      - name: Create Android wrapper
+
+      - name: Generate Android project
         run: npx cap add android
-      - name: Sync app
+
+      - name: Sync Capacitor Android project
         run: npx cap sync android
-      - name: Build APK and AAB
+
+      - name: Verify Android project
+        run: |
+          test -f android/gradlew
+          test -d android/app/src/main
+          test -d dist
+
+      - name: Build debug APK and release AAB
         working-directory: android
-        run: ./gradlew assembleDebug bundleRelease
-      - uses: actions/upload-artifact@v4
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleDebug bundleRelease
+
+      - name: Upload APK and AAB
+        uses: actions/upload-artifact@v4
         with:
-          name: BIGICO-Rap-Universe-APK-AAB
+          name: BIGICO-Rap-Universe-Android
           path: |
             android/app/build/outputs/apk/debug/*.apk
             android/app/build/outputs/bundle/release/*.aab
           if-no-files-found: error
+          retention-days: 14
