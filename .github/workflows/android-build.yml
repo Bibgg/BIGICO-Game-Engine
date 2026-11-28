@@ -78,6 +78,24 @@ jobs:
           test -f /root/debug.keystore
           "$SDK_ROOT/platform-tools/adb" version
 
+      - name: Install matching Godot 4.3 Android export templates
+        shell: bash
+        run: |
+          set -euxo pipefail
+          TEMPLATE_ARCHIVE="/tmp/Godot_v4.3-stable_export_templates.tpz"
+          TEMPLATE_TMP="/tmp/godot-export-templates"
+          TEMPLATE_DEST="$HOME/.local/share/godot/export_templates/4.3.stable"
+          curl -fL --retry 3 --retry-delay 2 \
+            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" \
+            -o "$TEMPLATE_ARCHIVE"
+          mkdir -p "$TEMPLATE_TMP" "$TEMPLATE_DEST"
+          unzip -q "$TEMPLATE_ARCHIVE" -d "$TEMPLATE_TMP"
+          test -d "$TEMPLATE_TMP/templates"
+          cp -a "$TEMPLATE_TMP/templates/." "$TEMPLATE_DEST/"
+          test -s "$TEMPLATE_DEST/android_debug.apk"
+          test -s "$TEMPLATE_DEST/android_release.apk"
+          ls -lh "$TEMPLATE_DEST/android_debug.apk" "$TEMPLATE_DEST/android_release.apk"
+
       - name: Prepare build folder
         run: mkdir -p build
 
