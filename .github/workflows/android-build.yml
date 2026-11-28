@@ -85,9 +85,17 @@ jobs:
           TEMPLATE_ARCHIVE="/tmp/Godot_v4.3-stable_export_templates.tpz"
           TEMPLATE_TMP="/tmp/godot-export-templates"
           TEMPLATE_DEST="$HOME/.local/share/godot/export_templates/4.3.stable"
-          curl -fL --retry 3 --retry-delay 2 \
-            "https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz" \
-            -o "$TEMPLATE_ARCHIVE"
+          TEMPLATE_URL="https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz"
+          if command -v curl >/dev/null 2>&1; then
+            curl -fL --retry 3 --retry-delay 2 "$TEMPLATE_URL" -o "$TEMPLATE_ARCHIVE"
+          elif command -v wget >/dev/null 2>&1; then
+            wget --tries=3 --waitretry=2 -O "$TEMPLATE_ARCHIVE" "$TEMPLATE_URL"
+          elif command -v python3 >/dev/null 2>&1; then
+            python3 -c 'import urllib.request; urllib.request.urlretrieve("'"$TEMPLATE_URL"'", "'"$TEMPLATE_ARCHIVE"'")'
+          else
+            echo "No supported download tool (curl, wget, or python3) is installed in the Godot container."
+            exit 1
+          fi
           mkdir -p "$TEMPLATE_TMP" "$TEMPLATE_DEST"
           unzip -q "$TEMPLATE_ARCHIVE" -d "$TEMPLATE_TMP"
           test -d "$TEMPLATE_TMP/templates"
