@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>A UI button that reports whether a finger is currently holding it. Used for Fire.</summary>
     public class HoldButton : MonoBehaviour, IPointerDownHandler, IPointerUpHandler, IPointerExitHandler

@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>Fires the player's weapon from the camera while the Fire button is held (or left mouse in the Editor).</summary>
     public class PlayerCombat : MonoBehaviour

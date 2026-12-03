@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>A medkit or ammo box. Needs a Collider set to Is Trigger. The player picks it up by walking into it.</summary>
     public class Pickup : MonoBehaviour
