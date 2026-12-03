@@ -1,9 +1,8 @@
 using System;
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
-    /// <summary>Hit points for the player and bots.</summary>
     public class Health : MonoBehaviour
     {
         [SerializeField] private float maxHealth = 100f;
