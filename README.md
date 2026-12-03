@@ -1,28 +1,16 @@
-# BIGICO Rap Universe
+# BIGICO Battle Royale
 
-Fresh Android-first 3D rap-battle prototype. The active main-branch tree replaces the previous Godot prototype.
+A 3D mobile battle royale game being built with Unity (URP) for Android.
+The earlier rap-battle web demo was removed; it is still available in this repo's git history.
 
-## v0.1 sample
-- Babylon.js 3D arena with original procedural placeholder avatars and a crowd.
-- Touch drag camera rotation and pinch zoom.
-- Local rapper name, style and photo-preview customization.
-- Demo battle rounds, turn switching, timer and local score.
-- GitHub Actions tests and Android debug APK / release AAB build.
+## Where things are
+- `docs/UNITY_BATTLE_ROYALE_PLAN.md` - the plan, research notes and stages.
+- `unity-game/SETUP.md` - how to set up the Unity project and scene.
+- `unity-game/Assets/BIGICO/Scripts` - stage 1 scripts (player, weapon, bots, safe zone, pickups, HUD).
 
-## Run
-Node.js 20+: npm install, npm test, npm run dev.
+## Status
+Stage 1 (offline prototype) scripts are written but have not been compiled or run yet.
+The Unity project files (ProjectSettings, Packages, scenes) still need to be created with the Unity Editor.
+No Android build workflow exists yet; it needs a Unity license stored as a repository secret.
 
-## Android build
-GitHub Actions generates the Capacitor Android project, syncs the web build and runs assembleDebug plus bundleRelease. The APK is for testing. The release AAB is unsigned and needs signing before Play Store upload.
-
-## Not implemented yet
-Real voice calls, matchmaking, referee moderation, audience rooms, voting, accounts, cloud photo storage and production-grade face fitting. Current battle controls are a local demo, not a live multiplayer call.
-
-## Roadmap
-1. Rigged original avatars and face fitting.
-2. WebRTC / LiveKit audio battle rooms.
-3. Matchmaking and synchronized referee rounds.
-4. Live audience, cheering, voting and rankings.
-5. Creator profiles and moderation.
-
-Use only original assets or assets whose individual licenses allow the intended use.
+Use only original assets, or assets whose individual licenses allow the intended use.
