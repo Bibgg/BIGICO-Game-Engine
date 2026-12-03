@@ -11,12 +11,12 @@ namespace BIGICO
         public int compoundCount = 14;
         public int seed = 2026;
 
-        [Header("Visual Atmosphere")]
-        public Color skyTopColor = new Color(0.24f, 0.58f, 0.95f);
-        public Color skyHorizonColor = new Color(0.72f, 0.88f, 1.0f);
-        public Color fogColor = new Color(0.74f, 0.87f, 0.96f);
+        [Header("Bibgg Distinct World Theme")]
+        public Color skyTopColor = new Color(0.14f, 0.36f, 0.76f);
+        public Color skyHorizonColor = new Color(0.95f, 0.68f, 0.42f);
+        public Color fogColor = new Color(0.86f, 0.74f, 0.64f);
         public float fogDensity = 0.0042f;
-        public Color safeZoneColor = new Color(0.12f, 0.78f, 1.0f, 0.28f);
+        public Color safeZoneColor = new Color(0.14f, 0.88f, 1.0f, 0.28f);
 
         private Transform worldRoot;
 
@@ -62,9 +62,9 @@ namespace BIGICO
             {
                 skyMat.SetColor("_SkyTint", skyTopColor);
                 skyMat.SetColor("_GroundColor", skyHorizonColor);
-                skyMat.SetFloat("_SunSize", 0.04f);
+                skyMat.SetFloat("_SunSize", 0.055f);
                 skyMat.SetFloat("_SunSizeConvergence", 5f);
-                skyMat.SetFloat("_AtmosphereThickness", 1.15f);
+                skyMat.SetFloat("_AtmosphereThickness", 1.35f);
                 RenderSettings.skybox = skyMat;
             }
 
@@ -76,10 +76,10 @@ namespace BIGICO
                 sun = sunObj.AddComponent<Light>();
             }
             sun.type = LightType.Directional;
-            sun.color = new Color(1.0f, 0.94f, 0.82f);
-            sun.intensity = 1.35f;
+            sun.color = new Color(1.0f, 0.86f, 0.68f);
+            sun.intensity = 1.4f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(46f, -34f, 0f);
+            sun.transform.rotation = Quaternion.Euler(34f, -48f, 0f);
         }
 
         private float GetGroundHeight(float x, float z)
@@ -96,23 +96,32 @@ namespace BIGICO
         private void BuildTerrainGround()
         {
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "Bermuda_Grass_Ground";
+            ground.name = "Bibgg_Highland_Ground";
             ground.transform.SetParent(worldRoot);
             float scale = arenaSize / 10f;
             ground.transform.localScale = new Vector3(scale, 1f, scale);
             ground.transform.position = Vector3.zero;
 
-            Material grassMat = CreateLitMaterial(new Color(0.25f, 0.62f, 0.22f), 0.12f, 0.05f);
+            Material grassMat = CreateLitMaterial(new Color(0.20f, 0.56f, 0.26f), 0.14f, 0.05f);
             ground.GetComponent<Renderer>().sharedMaterial = grassMat;
 
-            // Central dirt plaza / drop zone
+            // Central BIBGG ring plaza with glowing beacon pad
             GameObject plaza = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
             plaza.name = "Central_Drop_Plaza";
             plaza.transform.SetParent(worldRoot);
             plaza.transform.position = new Vector3(0f, 0.03f, 0f);
             plaza.transform.localScale = new Vector3(24f, 0.04f, 24f);
-            plaza.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.76f, 0.64f, 0.46f), 0.05f, 0.1f);
+            plaza.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.24f, 0.28f, 0.36f), 0.25f, 0.2f);
             Destroy(plaza.GetComponent<Collider>());
+
+            GameObject beaconRing = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            beaconRing.name = "Bibgg_Center_Beacon";
+            beaconRing.transform.SetParent(worldRoot);
+            beaconRing.transform.position = new Vector3(0f, 0.06f, 0f);
+            beaconRing.transform.localScale = new Vector3(8f, 0.03f, 8f);
+            Material beaconMat = CreateLitMaterial(new Color(0.96f, 0.52f, 0.08f), 0.6f, 0.2f, new Color(0.96f, 0.48f, 0.05f) * 0.9f);
+            beaconRing.GetComponent<Renderer>().sharedMaterial = beaconMat;
+            Destroy(beaconRing.GetComponent<Collider>());
 
             // Cross roads
             CreateRoad("Road_NorthSouth", new Vector3(0f, 0.02f, 0f), new Vector3(7f, 0.03f, arenaSize * 0.88f));
@@ -126,7 +135,7 @@ namespace BIGICO
             road.transform.SetParent(worldRoot);
             road.transform.position = pos;
             road.transform.localScale = size;
-            road.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.32f, 0.34f, 0.38f), 0.15f, 0.1f);
+            road.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.28f, 0.31f, 0.36f), 0.18f, 0.12f);
             Destroy(road.GetComponent<Collider>());
         }
 
@@ -135,7 +144,7 @@ namespace BIGICO
             float half = arenaSize * 0.5f;
             float wallThickness = 8f;
             float wallHeight = 16f;
-            Material cliffMat = CreateLitMaterial(new Color(0.45f, 0.42f, 0.38f), 0.1f, 0.15f);
+            Material cliffMat = CreateLitMaterial(new Color(0.42f, 0.38f, 0.36f), 0.12f, 0.15f);
 
             CreateWall("Border_North", new Vector3(0f, wallHeight * 0.5f, half), new Vector3(arenaSize + wallThickness, wallHeight, wallThickness), cliffMat);
             CreateWall("Border_South", new Vector3(0f, wallHeight * 0.5f, -half), new Vector3(arenaSize + wallThickness, wallHeight, wallThickness), cliffMat);
@@ -155,9 +164,9 @@ namespace BIGICO
 
         private void BuildCompounds()
         {
-            Material wallMat = CreateLitMaterial(new Color(0.92f, 0.89f, 0.82f), 0.1f, 0.05f);
-            Material roofMat = CreateLitMaterial(new Color(0.72f, 0.24f, 0.18f), 0.25f, 0.2f);
-            Material accentMat = CreateLitMaterial(new Color(0.18f, 0.46f, 0.78f), 0.2f, 0.15f);
+            Material wallMat = CreateLitMaterial(new Color(0.88f, 0.86f, 0.80f), 0.15f, 0.08f);
+            Material roofMat = CreateLitMaterial(new Color(0.88f, 0.36f, 0.10f), 0.3f, 0.25f);
+            Material accentMat = CreateLitMaterial(new Color(0.12f, 0.68f, 0.88f), 0.35f, 0.2f);
 
             for (int i = 0; i < compoundCount; i++)
             {
@@ -176,27 +185,24 @@ namespace BIGICO
                 float h = Random.Range(3.4f, 4.4f);
                 float d = Random.Range(7f, 11f);
 
-                // Left & Right walls with doorway gap on front/back
                 CreateChildBox(house.transform, "Wall_Left", new Vector3(-w * 0.45f, h * 0.5f, 0f), new Vector3(0.4f, h, d), wallMat);
                 CreateChildBox(house.transform, "Wall_Right", new Vector3(w * 0.45f, h * 0.5f, 0f), new Vector3(0.4f, h, d), wallMat);
                 CreateChildBox(house.transform, "Wall_Back", new Vector3(0f, h * 0.5f, -d * 0.45f), new Vector3(w, h, 0.4f), wallMat);
 
-                // Front wall split around doorway
                 float doorWidth = 2.4f;
                 float sidePart = (w - doorWidth) * 0.5f;
                 CreateChildBox(house.transform, "Wall_Front_L", new Vector3(-(doorWidth * 0.5f + sidePart * 0.5f), h * 0.5f, d * 0.45f), new Vector3(sidePart, h, 0.4f), wallMat);
                 CreateChildBox(house.transform, "Wall_Front_R", new Vector3((doorWidth * 0.5f + sidePart * 0.5f), h * 0.5f, d * 0.45f), new Vector3(sidePart, h, 0.4f), wallMat);
                 CreateChildBox(house.transform, "Door_Lintel", new Vector3(0f, h - 0.35f, d * 0.45f), new Vector3(doorWidth, 0.7f, 0.4f), accentMat);
 
-                // Roof slab
                 CreateChildBox(house.transform, "Roof", new Vector3(0f, h + 0.25f, 0f), new Vector3(w + 0.8f, 0.5f, d + 0.8f), roofMat);
             }
         }
 
         private void BuildCoverProps()
         {
-            Material crateMat = CreateLitMaterial(new Color(0.68f, 0.46f, 0.22f), 0.15f, 0.1f);
-            Material containerMat = CreateLitMaterial(new Color(0.16f, 0.38f, 0.65f), 0.3f, 0.35f);
+            Material crateMat = CreateLitMaterial(new Color(0.84f, 0.48f, 0.14f), 0.2f, 0.12f);
+            Material containerMat = CreateLitMaterial(new Color(0.14f, 0.32f, 0.54f), 0.3f, 0.35f);
 
             for (int i = 0; i < 24; i++)
             {
@@ -217,8 +223,8 @@ namespace BIGICO
 
         private void BuildTrees()
         {
-            Material trunkMat = CreateLitMaterial(new Color(0.38f, 0.24f, 0.14f), 0.05f, 0.05f);
-            Material leafMat = CreateLitMaterial(new Color(0.15f, 0.52f, 0.19f), 0.1f, 0.05f);
+            Material trunkMat = CreateLitMaterial(new Color(0.36f, 0.22f, 0.14f), 0.05f, 0.05f);
+            Material leafMat = CreateLitMaterial(new Color(0.14f, 0.50f, 0.24f), 0.12f, 0.05f);
 
             for (int i = 0; i < treeCount; i++)
             {
@@ -258,7 +264,7 @@ namespace BIGICO
 
         private void BuildRocks()
         {
-            Material rockMat = CreateLitMaterial(new Color(0.52f, 0.54f, 0.58f), 0.1f, 0.15f);
+            Material rockMat = CreateLitMaterial(new Color(0.48f, 0.50f, 0.56f), 0.12f, 0.15f);
 
             for (int i = 0; i < rockCount; i++)
             {
@@ -267,11 +273,7 @@ namespace BIGICO
                 if (new Vector2(x, z).magnitude < 12f) continue;
 
                 float y = GetGroundHeight(x, z);
-                GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Dodecahedron);
-                if (rock == null)
-                {
-                    rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                }
+                GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 rock.name = $"Rock_Cover_{i + 1}";
                 rock.transform.SetParent(worldRoot);
                 float sx = Random.Range(1.4f, 3.4f);
@@ -312,7 +314,7 @@ namespace BIGICO
             GameObject player = GameObject.FindGameObjectWithTag("Player");
             if (player == null)
             {
-                player = new GameObject("BIGICO_Survivor_Player");
+                player = new GameObject("BIBGG_Vanguard_Player");
                 player.tag = "Player";
                 player.transform.SetParent(worldRoot);
                 player.transform.position = new Vector3(0f, 0.5f, -6f);
@@ -324,31 +326,11 @@ namespace BIGICO
 
                 player.AddComponent<FreeFirePlayerController>();
                 player.AddComponent<Health>();
+            }
 
-                // Visual character body + visor
-                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
-                body.name = "Body_Mesh";
-                body.transform.SetParent(player.transform);
-                body.transform.localPosition = new Vector3(0f, 0.925f, 0f);
-                body.transform.localScale = new Vector3(0.8f, 0.925f, 0.8f);
-                body.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.18f, 0.22f, 0.28f), 0.2f, 0.2f);
-                Destroy(body.GetComponent<Collider>());
-
-                GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                head.name = "Head_Mesh";
-                head.transform.SetParent(player.transform);
-                head.transform.localPosition = new Vector3(0f, 1.68f, 0f);
-                head.transform.localScale = new Vector3(0.46f, 0.46f, 0.46f);
-                head.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.95f, 0.76f, 0.62f), 0.1f, 0.05f);
-                Destroy(head.GetComponent<Collider>());
-
-                GameObject backpack = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                backpack.name = "Tactical_Backpack";
-                backpack.transform.SetParent(player.transform);
-                backpack.transform.localPosition = new Vector3(0f, 1.15f, -0.34f);
-                backpack.transform.localScale = new Vector3(0.52f, 0.62f, 0.26f);
-                backpack.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.85f, 0.42f, 0.12f), 0.25f, 0.15f);
-                Destroy(backpack.GetComponent<Collider>());
+            if (player.GetComponent<BibggCharacterRig>() == null)
+            {
+                player.AddComponent<BibggCharacterRig>();
             }
 
             Camera mainCam = Camera.main;
@@ -378,12 +360,17 @@ namespace BIGICO
             box.GetComponent<Renderer>().sharedMaterial = mat;
         }
 
-        private Material CreateLitMaterial(Color color, float smoothness, float metallic)
+        private Material CreateLitMaterial(Color color, float smoothness, float metallic, Color? emission = null)
         {
             Material mat = new Material(Shader.Find("Standard"));
             mat.color = color;
             mat.SetFloat("_Glossiness", smoothness);
             mat.SetFloat("_Metallic", metallic);
+            if (emission.HasValue)
+            {
+                mat.EnableKeyword("_EMISSION");
+                mat.SetColor("_EmissionColor", emission.Value);
+            }
             return mat;
         }
     }
