@@ -1,380 +1,389 @@
-using System.Collections.Generic;
 using UnityEngine;
 
 namespace BIGICO
 {
     public class BattleRoyaleWorldBuilder : MonoBehaviour
     {
-        [Header("World Dimensions")]
-        public float arenaSize = 240f;
-        public int compoundCount = 8;
-        public int treeCount = 90;
+        [Header("Arena Dimensions")]
+        public float arenaSize = 220f;
+        public int treeCount = 75;
         public int rockCount = 45;
-        public int randomSeed = 2026;
+        public int compoundCount = 14;
+        public int seed = 2026;
 
-        [Header("Sky, Lighting & Atmosphere")]
-        public Color skyZenithColor = new Color(0.20f, 0.56f, 0.92f);
-        public Color skyHorizonColor = new Color(0.72f, 0.88f, 0.98f);
+        [Header("Visual Atmosphere")]
+        public Color skyTopColor = new Color(0.24f, 0.58f, 0.95f);
+        public Color skyHorizonColor = new Color(0.72f, 0.88f, 1.0f);
         public Color fogColor = new Color(0.74f, 0.87f, 0.96f);
-        public float fogDensity = 0.0022f;
+        public float fogDensity = 0.0042f;
+        public Color safeZoneColor = new Color(0.12f, 0.78f, 1.0f, 0.28f);
 
-        [Header("Player Spawn")]
-        public Transform playerTransform;
-        public bool buildOnStart = true;
-
-        private readonly List<Vector3> compoundCenters = new List<Vector3>();
         private Transform worldRoot;
 
-        private void Start()
+        private void Awake()
         {
-            if (buildOnStart)
-            {
-                BuildWorld();
-            }
+            BuildWorld();
         }
 
         [ContextMenu("Build Battle Royale World")]
         public void BuildWorld()
         {
-            ClearExistingWorld();
-
-            Random.InitState(randomSeed);
-            worldRoot = new GameObject("BIGICO_BattleRoyale_World").transform;
-            worldRoot.SetParent(transform);
-
-            SetupSkyAndLighting();
-            CreateTerrainAndPaths();
-            CreateCompoundsAndCover();
-            CreateTreesAndRocks();
-            CreateSafeZoneVisualRing();
-            PlacePlayerOnGround();
-        }
-
-        private void ClearExistingWorld()
-        {
-            if (worldRoot != null)
+            GameObject existing = GameObject.Find("BIGICO_BattleRoyale_World");
+            if (existing != null)
             {
-                Destroy(worldRoot.gameObject);
+                Destroy(existing);
             }
-            compoundCenters.Clear();
+
+            GameObject rootObj = new GameObject("BIGICO_BattleRoyale_World");
+            worldRoot = rootObj.transform;
+
+            Random.InitState(seed);
+
+            SetupLightingAndAtmosphere();
+            BuildTerrainGround();
+            BuildPerimeterCliffs();
+            BuildCompounds();
+            BuildCoverProps();
+            BuildTrees();
+            BuildRocks();
+            BuildSafeZoneVisual();
+            EnsurePlayerAndCamera();
         }
 
-        private void SetupSkyAndLighting()
+        private void SetupLightingAndAtmosphere()
         {
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = fogColor;
             RenderSettings.fogDensity = fogDensity;
 
-            RenderSettings.ambientMode = UnityEngine.Rendering.AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = skyZenithColor;
-            RenderSettings.ambientEquatorColor = skyHorizonColor;
-            RenderSettings.ambientGroundColor = new Color(0.24f, 0.36f, 0.18f);
-
-            Camera mainCam = Camera.main;
-            if (mainCam != null)
+            Material skyMat = new Material(Shader.Find("Skybox/Procedural"));
+            if (skyMat != null)
             {
-                mainCam.clearFlags = CameraClearFlags.SolidColor;
-                mainCam.backgroundColor = skyZenithColor;
+                skyMat.SetColor("_SkyTint", skyTopColor);
+                skyMat.SetColor("_GroundColor", skyHorizonColor);
+                skyMat.SetFloat("_SunSize", 0.04f);
+                skyMat.SetFloat("_SunSizeConvergence", 5f);
+                skyMat.SetFloat("_AtmosphereThickness", 1.15f);
+                RenderSettings.skybox = skyMat;
             }
 
             Light sun = FindFirstObjectByType<Light>();
             if (sun == null)
             {
-                GameObject sunObj = new GameObject("Sunlight");
+                GameObject sunObj = new GameObject("Directional_Sun_Light");
                 sunObj.transform.SetParent(worldRoot);
                 sun = sunObj.AddComponent<Light>();
-                sun.type = LightType.Directional;
             }
-
-            sun.color = new Color(1.0f, 0.95f, 0.84f);
+            sun.type = LightType.Directional;
+            sun.color = new Color(1.0f, 0.94f, 0.82f);
             sun.intensity = 1.35f;
             sun.shadows = LightShadows.Soft;
-            sun.transform.rotation = Quaternion.Euler(46f, -32f, 0f);
+            sun.transform.rotation = Quaternion.Euler(46f, -34f, 0f);
         }
 
-        private float GetTerrainHeight(float x, float z)
+        private float GetGroundHeight(float x, float z)
         {
-            float nx = (x + arenaSize * 0.5f) * 0.018f + randomSeed * 0.37f;
-            float nz = (z + arenaSize * 0.5f) * 0.018f + randomSeed * 0.71f;
+            float nx = x * 0.018f + seed * 0.13f;
+            float nz = z * 0.018f + seed * 0.29f;
+            float hill = (Mathf.PerlinNoise(nx, nz) - 0.45f) * 9.5f;
 
-            float baseHills = Mathf.PerlinNoise(nx, nz) * 8.5f;
-            float detailRidges = (Mathf.PerlinNoise(nx * 2.6f, nz * 2.6f) - 0.5f) * 2.2f;
-
-            // Flatten center spawn plaza for clean landing and movement
             float distFromCenter = new Vector2(x, z).magnitude;
-            float flatFactor = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((distFromCenter - 18f) / 35f));
-
-            return (baseHills + detailRidges) * flatFactor;
+            float centerFlatten = Mathf.SmoothStep(18f, 65f, distFromCenter);
+            return Mathf.Max(0f, hill * centerFlatten);
         }
 
-        private void CreateTerrainAndPaths()
+        private void BuildTerrainGround()
         {
             GameObject ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "BattleRoyale_Ground";
+            ground.name = "Bermuda_Grass_Ground";
             ground.transform.SetParent(worldRoot);
-
             float scale = arenaSize / 10f;
             ground.transform.localScale = new Vector3(scale, 1f, scale);
+            ground.transform.position = Vector3.zero;
 
-            MeshFilter mf = ground.GetComponent<MeshFilter>();
-            Mesh mesh = Instantiate(mf.sharedMesh);
-            Vector3[] vertices = mesh.vertices;
+            Material grassMat = CreateLitMaterial(new Color(0.25f, 0.62f, 0.22f), 0.12f, 0.05f);
+            ground.GetComponent<Renderer>().sharedMaterial = grassMat;
 
-            for (int i = 0; i < vertices.Length; i++)
-            {
-                Vector3 worldPt = ground.transform.TransformPoint(vertices[i]);
-                worldPt.y = GetTerrainHeight(worldPt.x, worldPt.z);
-                vertices[i] = ground.transform.InverseTransformPoint(worldPt);
-            }
+            // Central dirt plaza / drop zone
+            GameObject plaza = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            plaza.name = "Central_Drop_Plaza";
+            plaza.transform.SetParent(worldRoot);
+            plaza.transform.position = new Vector3(0f, 0.03f, 0f);
+            plaza.transform.localScale = new Vector3(24f, 0.04f, 24f);
+            plaza.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.76f, 0.64f, 0.46f), 0.05f, 0.1f);
+            Destroy(plaza.GetComponent<Collider>());
 
-            mesh.vertices = vertices;
-            mesh.RecalculateNormals();
-            mesh.RecalculateBounds();
-            mf.sharedMesh = mesh;
-
-            MeshCollider mc = ground.GetComponent<MeshCollider>();
-            if (mc != null)
-            {
-                mc.sharedMesh = mesh;
-            }
-
-            Material grassMat = CreateLitMaterial(new Color(0.23f, 0.56f, 0.22f), 0.1f);
-            ground.GetComponent<MeshRenderer>().sharedMaterial = grassMat;
-
-            // Crossroad dirt/sand paths through the map
-            Material roadMat = CreateLitMaterial(new Color(0.76f, 0.65f, 0.45f), 0.05f);
-            CreateRoadStrip("Road_NorthSouth", new Vector3(0f, 0.05f, 0f), new Vector3(7f, 0.12f, arenaSize * 0.92f), roadMat);
-            CreateRoadStrip("Road_EastWest", new Vector3(0f, 0.05f, 0f), new Vector3(arenaSize * 0.92f, 0.12f, 7f), roadMat);
+            // Cross roads
+            CreateRoad("Road_NorthSouth", new Vector3(0f, 0.02f, 0f), new Vector3(7f, 0.03f, arenaSize * 0.88f));
+            CreateRoad("Road_EastWest", new Vector3(0f, 0.02f, 0f), new Vector3(arenaSize * 0.88f, 0.03f, 7f));
         }
 
-        private void CreateRoadStrip(string name, Vector3 center, Vector3 size, Material mat)
+        private void CreateRoad(string name, Vector3 pos, Vector3 size)
         {
             GameObject road = GameObject.CreatePrimitive(PrimitiveType.Cube);
             road.name = name;
             road.transform.SetParent(worldRoot);
-            float groundY = GetTerrainHeight(center.x, center.z);
-            road.transform.position = new Vector3(center.x, groundY + 0.04f, center.z);
+            road.transform.position = pos;
             road.transform.localScale = size;
-            road.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            road.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.32f, 0.34f, 0.38f), 0.15f, 0.1f);
+            Destroy(road.GetComponent<Collider>());
         }
 
-        private void CreateCompoundsAndCover()
+        private void BuildPerimeterCliffs()
         {
-            Material wallMat = CreateLitMaterial(new Color(0.88f, 0.85f, 0.78f), 0.12f);
-            Material roofMat = CreateLitMaterial(new Color(0.66f, 0.25f, 0.20f), 0.25f);
-            Material coverMat = CreateLitMaterial(new Color(0.24f, 0.42f, 0.62f), 0.35f);
+            float half = arenaSize * 0.5f;
+            float wallThickness = 8f;
+            float wallHeight = 16f;
+            Material cliffMat = CreateLitMaterial(new Color(0.45f, 0.42f, 0.38f), 0.1f, 0.15f);
 
-            float half = arenaSize * 0.38f;
+            CreateWall("Border_North", new Vector3(0f, wallHeight * 0.5f, half), new Vector3(arenaSize + wallThickness, wallHeight, wallThickness), cliffMat);
+            CreateWall("Border_South", new Vector3(0f, wallHeight * 0.5f, -half), new Vector3(arenaSize + wallThickness, wallHeight, wallThickness), cliffMat);
+            CreateWall("Border_East", new Vector3(half, wallHeight * 0.5f, 0f), new Vector3(wallThickness, wallHeight, arenaSize + wallThickness), cliffMat);
+            CreateWall("Border_West", new Vector3(-half, wallHeight * 0.5f, 0f), new Vector3(wallThickness, wallHeight, arenaSize + wallThickness), cliffMat);
+        }
+
+        private void CreateWall(string name, Vector3 pos, Vector3 scale, Material mat)
+        {
+            GameObject wall = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            wall.name = name;
+            wall.transform.SetParent(worldRoot);
+            wall.transform.position = pos;
+            wall.transform.localScale = scale;
+            wall.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private void BuildCompounds()
+        {
+            Material wallMat = CreateLitMaterial(new Color(0.92f, 0.89f, 0.82f), 0.1f, 0.05f);
+            Material roofMat = CreateLitMaterial(new Color(0.72f, 0.24f, 0.18f), 0.25f, 0.2f);
+            Material accentMat = CreateLitMaterial(new Color(0.18f, 0.46f, 0.78f), 0.2f, 0.15f);
 
             for (int i = 0; i < compoundCount; i++)
             {
-                float cx = Random.Range(-half, half);
-                float cz = Random.Range(-half, half);
-                if (new Vector2(cx, cz).magnitude < 20f)
-                {
-                    cx += 28f;
-                }
+                float angle = (i / (float)compoundCount) * Mathf.PI * 2f + Random.Range(-0.2f, 0.2f);
+                float radius = Random.Range(22f, arenaSize * 0.38f);
+                float x = Mathf.Cos(angle) * radius;
+                float z = Mathf.Sin(angle) * radius;
+                float y = GetGroundHeight(x, z);
 
-                Vector3 center = new Vector3(cx, GetTerrainHeight(cx, cz), cz);
-                compoundCenters.Add(center);
+                GameObject house = new GameObject($"Compound_House_{i + 1}");
+                house.transform.SetParent(worldRoot);
+                house.transform.position = new Vector3(x, y, z);
+                house.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
 
-                CreateOpenHouse($"Compound_House_{i + 1}", center, wallMat, roofMat);
+                float w = Random.Range(7f, 11f);
+                float h = Random.Range(3.4f, 4.4f);
+                float d = Random.Range(7f, 11f);
 
-                // Tactical cover crates/barriers around compound
-                for (int c = 0; c < 3; c++)
-                {
-                    float angle = c * 120f + Random.Range(-20f, 20f);
-                    float radius = Random.Range(9f, 14f);
-                    Vector3 offset = new Vector3(Mathf.Cos(angle * Mathf.Deg2Rad), 0f, Mathf.Sin(angle * Mathf.Deg2Rad)) * radius;
-                    Vector3 coverPos = center + offset;
-                    coverPos.y = GetTerrainHeight(coverPos.x, coverPos.z) + 0.75f;
+                // Left & Right walls with doorway gap on front/back
+                CreateChildBox(house.transform, "Wall_Left", new Vector3(-w * 0.45f, h * 0.5f, 0f), new Vector3(0.4f, h, d), wallMat);
+                CreateChildBox(house.transform, "Wall_Right", new Vector3(w * 0.45f, h * 0.5f, 0f), new Vector3(0.4f, h, d), wallMat);
+                CreateChildBox(house.transform, "Wall_Back", new Vector3(0f, h * 0.5f, -d * 0.45f), new Vector3(w, h, 0.4f), wallMat);
 
-                    GameObject crate = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                    crate.name = $"Cover_Crate_{i + 1}_{c + 1}";
-                    crate.transform.SetParent(worldRoot);
-                    crate.transform.position = coverPos;
-                    crate.transform.localScale = new Vector3(2.4f, 1.5f, 1.4f);
-                    crate.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 360f), 0f);
-                    crate.GetComponent<MeshRenderer>().sharedMaterial = coverMat;
-                }
+                // Front wall split around doorway
+                float doorWidth = 2.4f;
+                float sidePart = (w - doorWidth) * 0.5f;
+                CreateChildBox(house.transform, "Wall_Front_L", new Vector3(-(doorWidth * 0.5f + sidePart * 0.5f), h * 0.5f, d * 0.45f), new Vector3(sidePart, h, 0.4f), wallMat);
+                CreateChildBox(house.transform, "Wall_Front_R", new Vector3((doorWidth * 0.5f + sidePart * 0.5f), h * 0.5f, d * 0.45f), new Vector3(sidePart, h, 0.4f), wallMat);
+                CreateChildBox(house.transform, "Door_Lintel", new Vector3(0f, h - 0.35f, d * 0.45f), new Vector3(doorWidth, 0.7f, 0.4f), accentMat);
+
+                // Roof slab
+                CreateChildBox(house.transform, "Roof", new Vector3(0f, h + 0.25f, 0f), new Vector3(w + 0.8f, 0.5f, d + 0.8f), roofMat);
             }
         }
 
-        private void CreateOpenHouse(string houseName, Vector3 basePos, Material wallMat, Material roofMat)
+        private void BuildCoverProps()
         {
-            GameObject house = new GameObject(houseName);
-            house.transform.SetParent(worldRoot);
-            house.transform.position = basePos;
+            Material crateMat = CreateLitMaterial(new Color(0.68f, 0.46f, 0.22f), 0.15f, 0.1f);
+            Material containerMat = CreateLitMaterial(new Color(0.16f, 0.38f, 0.65f), 0.3f, 0.35f);
 
-            float width = 9f;
-            float depth = 8f;
-            float wallHeight = 3.4f;
-            float thickness = 0.4f;
-            float doorOpening = 2.2f;
+            for (int i = 0; i < 24; i++)
+            {
+                float x = Random.Range(-arenaSize * 0.38f, arenaSize * 0.38f);
+                float z = Random.Range(-arenaSize * 0.38f, arenaSize * 0.38f);
+                float y = GetGroundHeight(x, z);
 
-            // Floor slab
-            GameObject floor = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            floor.name = "Floor";
-            floor.transform.SetParent(house.transform);
-            floor.transform.localPosition = new Vector3(0f, 0.1f, 0f);
-            floor.transform.localScale = new Vector3(width, 0.2f, depth);
-            floor.GetComponent<MeshRenderer>().sharedMaterial = wallMat;
-
-            // Back wall
-            CreateBoxPart(house.transform, "Wall_Back", new Vector3(0f, wallHeight * 0.5f, depth * 0.5f), new Vector3(width, wallHeight, thickness), wallMat);
-
-            // Left & Right walls
-            CreateBoxPart(house.transform, "Wall_Left", new Vector3(-width * 0.5f, wallHeight * 0.5f, 0f), new Vector3(thickness, wallHeight, depth), wallMat);
-            CreateBoxPart(house.transform, "Wall_Right", new Vector3(width * 0.5f, wallHeight * 0.5f, 0f), new Vector3(thickness, wallHeight, depth), wallMat);
-
-            // Front wall split around doorway opening so player can enter
-            float sideSpan = (width - doorOpening) * 0.5f;
-            CreateBoxPart(house.transform, "Wall_Front_Left", new Vector3(-(doorOpening * 0.5f + sideSpan * 0.5f), wallHeight * 0.5f, -depth * 0.5f), new Vector3(sideSpan, wallHeight, thickness), wallMat);
-            CreateBoxPart(house.transform, "Wall_Front_Right", new Vector3(doorOpening * 0.5f + sideSpan * 0.5f, wallHeight * 0.5f, -depth * 0.5f), new Vector3(sideSpan, wallHeight, thickness), wallMat);
-            CreateBoxPart(house.transform, "Wall_Front_Lintel", new Vector3(0f, wallHeight - 0.35f, -depth * 0.5f), new Vector3(doorOpening, 0.7f, thickness), wallMat);
-
-            // Sloped/flat roof deck
-            GameObject roof = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            roof.name = "Roof";
-            roof.transform.SetParent(house.transform);
-            roof.transform.localPosition = new Vector3(0f, wallHeight + 0.25f, 0f);
-            roof.transform.localScale = new Vector3(width + 0.8f, 0.35f, depth + 0.8f);
-            roof.GetComponent<MeshRenderer>().sharedMaterial = roofMat;
+                bool isContainer = i % 3 == 0;
+                GameObject prop = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                prop.name = isContainer ? $"Cargo_Cover_{i + 1}" : $"Supply_Crate_{i + 1}";
+                prop.transform.SetParent(worldRoot);
+                prop.transform.position = new Vector3(x, y + (isContainer ? 1.3f : 0.7f), z);
+                prop.transform.rotation = Quaternion.Euler(0f, Random.Range(0f, 180f), 0f);
+                prop.transform.localScale = isContainer ? new Vector3(2.4f, 2.6f, 5.2f) : new Vector3(1.5f, 1.4f, 1.5f);
+                prop.GetComponent<Renderer>().sharedMaterial = isContainer ? containerMat : crateMat;
+            }
         }
 
-        private void CreateBoxPart(Transform parent, string partName, Vector3 localPos, Vector3 localScale, Material mat)
+        private void BuildTrees()
         {
-            GameObject part = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            part.name = partName;
-            part.transform.SetParent(parent);
-            part.transform.localPosition = localPos;
-            part.transform.localScale = localScale;
-            part.GetComponent<MeshRenderer>().sharedMaterial = mat;
-        }
-
-        private void CreateTreesAndRocks()
-        {
-            Material trunkMat = CreateLitMaterial(new Color(0.36f, 0.22f, 0.12f), 0.05f);
-            Material canopyMat = CreateLitMaterial(new Color(0.14f, 0.45f, 0.16f), 0.15f);
-            Material rockMat = CreateLitMaterial(new Color(0.46f, 0.48f, 0.50f), 0.1f);
-
-            float half = arenaSize * 0.45f;
+            Material trunkMat = CreateLitMaterial(new Color(0.38f, 0.24f, 0.14f), 0.05f, 0.05f);
+            Material leafMat = CreateLitMaterial(new Color(0.15f, 0.52f, 0.19f), 0.1f, 0.05f);
 
             for (int i = 0; i < treeCount; i++)
             {
-                float x = Random.Range(-half, half);
-                float z = Random.Range(-half, half);
-                Vector3 pos = new Vector3(x, GetTerrainHeight(x, z), z);
+                float x = Random.Range(-arenaSize * 0.45f, arenaSize * 0.45f);
+                float z = Random.Range(-arenaSize * 0.45f, arenaSize * 0.45f);
+                if (new Vector2(x, z).magnitude < 14f) continue;
 
-                if (IsNearCompound(pos, 11f)) continue;
+                float y = GetGroundHeight(x, z);
+                float scale = Random.Range(0.85f, 1.45f);
 
                 GameObject tree = new GameObject($"Tree_{i + 1}");
                 tree.transform.SetParent(worldRoot);
-                tree.transform.position = pos;
-
-                float scale = Random.Range(0.85f, 1.35f);
+                tree.transform.position = new Vector3(x, y, z);
 
                 GameObject trunk = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
                 trunk.name = "Trunk";
                 trunk.transform.SetParent(tree.transform);
                 trunk.transform.localPosition = new Vector3(0f, 1.6f * scale, 0f);
-                trunk.transform.localScale = new Vector3(0.42f * scale, 1.6f * scale, 0.42f * scale);
-                trunk.GetComponent<MeshRenderer>().sharedMaterial = trunkMat;
+                trunk.transform.localScale = new Vector3(0.45f * scale, 1.6f * scale, 0.45f * scale);
+                trunk.GetComponent<Renderer>().sharedMaterial = trunkMat;
 
-                GameObject crown = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                crown.name = "Canopy";
-                crown.transform.SetParent(tree.transform);
-                crown.transform.localPosition = new Vector3(0f, 4.1f * scale, 0f);
-                crown.transform.localScale = new Vector3(3.2f * scale, 2.8f * scale, 3.2f * scale);
-                crown.GetComponent<MeshRenderer>().sharedMaterial = canopyMat;
-            }
+                GameObject crown1 = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                crown1.name = "Crown_Lower";
+                crown1.transform.SetParent(tree.transform);
+                crown1.transform.localPosition = new Vector3(0f, 3.8f * scale, 0f);
+                crown1.transform.localScale = new Vector3(3.1f * scale, 2.3f * scale, 3.1f * scale);
+                crown1.GetComponent<Renderer>().sharedMaterial = leafMat;
 
-            for (int r = 0; r < rockCount; r++)
-            {
-                float x = Random.Range(-half, half);
-                float z = Random.Range(-half, half);
-                float y = GetTerrainHeight(x, z);
-
-                GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                rock.name = $"Rock_{r + 1}";
-                rock.transform.SetParent(worldRoot);
-                float sx = Random.Range(1.4f, 3.8f);
-                float sy = Random.Range(0.9f, 2.2f);
-                float sz = Random.Range(1.4f, 3.6f);
-                rock.transform.position = new Vector3(x, y + sy * 0.35f, z);
-                rock.transform.localScale = new Vector3(sx, sy, sz);
-                rock.transform.rotation = Quaternion.Euler(Random.Range(-15f, 15f), Random.Range(0f, 360f), Random.Range(-15f, 15f));
-                rock.GetComponent<MeshRenderer>().sharedMaterial = rockMat;
+                GameObject crown2 = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                crown2.name = "Crown_Top";
+                crown2.transform.SetParent(tree.transform);
+                crown2.transform.localPosition = new Vector3(0f, 5.1f * scale, 0f);
+                crown2.transform.localScale = new Vector3(2.2f * scale, 1.8f * scale, 2.2f * scale);
+                crown2.GetComponent<Renderer>().sharedMaterial = leafMat;
             }
         }
 
-        private bool IsNearCompound(Vector3 point, float minDistance)
+        private void BuildRocks()
         {
-            for (int i = 0; i < compoundCenters.Count; i++)
+            Material rockMat = CreateLitMaterial(new Color(0.52f, 0.54f, 0.58f), 0.1f, 0.15f);
+
+            for (int i = 0; i < rockCount; i++)
             {
-                Vector2 a = new Vector2(point.x, point.z);
-                Vector2 b = new Vector2(compoundCenters[i].x, compoundCenters[i].z);
-                if (Vector2.Distance(a, b) < minDistance)
+                float x = Random.Range(-arenaSize * 0.44f, arenaSize * 0.44f);
+                float z = Random.Range(-arenaSize * 0.44f, arenaSize * 0.44f);
+                if (new Vector2(x, z).magnitude < 12f) continue;
+
+                float y = GetGroundHeight(x, z);
+                GameObject rock = GameObject.CreatePrimitive(PrimitiveType.Dodecahedron);
+                if (rock == null)
                 {
-                    return true;
+                    rock = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 }
+                rock.name = $"Rock_Cover_{i + 1}";
+                rock.transform.SetParent(worldRoot);
+                float sx = Random.Range(1.4f, 3.4f);
+                float sy = Random.Range(1.0f, 2.3f);
+                float sz = Random.Range(1.4f, 3.2f);
+                rock.transform.position = new Vector3(x, y + sy * 0.35f, z);
+                rock.transform.rotation = Quaternion.Euler(Random.Range(-10f, 10f), Random.Range(0f, 360f), Random.Range(-10f, 10f));
+                rock.transform.localScale = new Vector3(sx, sy, sz);
+                rock.GetComponent<Renderer>().sharedMaterial = rockMat;
             }
-            return false;
         }
 
-        private void CreateSafeZoneVisualRing()
+        private void BuildSafeZoneVisual()
         {
-            GameObject ring = new GameObject("SafeZone_VisualRing");
-            ring.transform.SetParent(worldRoot);
-
-            LineRenderer lr = ring.AddComponent<LineRenderer>();
-            lr.useWorldSpace = true;
-            lr.loop = true;
-            lr.positionCount = 72;
-            lr.startWidth = 0.6f;
-            lr.endWidth = 0.6f;
-            lr.material = new Material(Shader.Find("Sprites/Default"));
-            lr.startColor = new Color(0.25f, 0.78f, 1.0f, 0.9f);
-            lr.endColor = new Color(0.25f, 0.78f, 1.0f, 0.9f);
-
+            GameObject zone = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            zone.name = "SafeZone_Boundary_Ring";
+            zone.transform.SetParent(worldRoot);
             float radius = arenaSize * 0.42f;
-            for (int i = 0; i < 72; i++)
-            {
-                float angle = (i / 72f) * Mathf.PI * 2f;
-                float x = Mathf.Cos(angle) * radius;
-                float z = Mathf.Sin(angle) * radius;
-                float y = GetTerrainHeight(x, z) + 0.4f;
-                lr.SetPosition(i, new Vector3(x, y, z));
-            }
+            zone.transform.position = new Vector3(0f, 18f, 0f);
+            zone.transform.localScale = new Vector3(radius * 2f, 18f, radius * 2f);
+            Destroy(zone.GetComponent<Collider>());
+
+            Material zoneMat = new Material(Shader.Find("Standard"));
+            zoneMat.color = safeZoneColor;
+            zoneMat.SetFloat("_Mode", 3);
+            zoneMat.SetInt("_SrcBlend", (int)UnityEngine.Rendering.BlendMode.SrcAlpha);
+            zoneMat.SetInt("_DstBlend", (int)UnityEngine.Rendering.BlendMode.OneMinusSrcAlpha);
+            zoneMat.SetInt("_ZWrite", 0);
+            zoneMat.DisableKeyword("_ALPHATEST_ON");
+            zoneMat.EnableKeyword("_ALPHABLEND_ON");
+            zoneMat.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+            zoneMat.renderQueue = 3000;
+            zone.GetComponent<Renderer>().sharedMaterial = zoneMat;
         }
 
-        private void PlacePlayerOnGround()
+        private void EnsurePlayerAndCamera()
         {
-            if (playerTransform == null) return;
+            GameObject player = GameObject.FindGameObjectWithTag("Player");
+            if (player == null)
+            {
+                player = new GameObject("BIGICO_Survivor_Player");
+                player.tag = "Player";
+                player.transform.SetParent(worldRoot);
+                player.transform.position = new Vector3(0f, 0.5f, -6f);
 
-            float groundY = GetTerrainHeight(0f, 0f);
-            CharacterController cc = playerTransform.GetComponent<CharacterController>();
-            if (cc != null) cc.enabled = false;
+                CharacterController cc = player.AddComponent<CharacterController>();
+                cc.radius = 0.42f;
+                cc.height = 1.85f;
+                cc.center = new Vector3(0f, 0.925f, 0f);
 
-            playerTransform.position = new Vector3(0f, groundY + 1.2f, 0f);
+                player.AddComponent<FreeFirePlayerController>();
+                player.AddComponent<Health>();
 
-            if (cc != null) cc.enabled = true;
+                // Visual character body + visor
+                GameObject body = GameObject.CreatePrimitive(PrimitiveType.Capsule);
+                body.name = "Body_Mesh";
+                body.transform.SetParent(player.transform);
+                body.transform.localPosition = new Vector3(0f, 0.925f, 0f);
+                body.transform.localScale = new Vector3(0.8f, 0.925f, 0.8f);
+                body.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.18f, 0.22f, 0.28f), 0.2f, 0.2f);
+                Destroy(body.GetComponent<Collider>());
+
+                GameObject head = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                head.name = "Head_Mesh";
+                head.transform.SetParent(player.transform);
+                head.transform.localPosition = new Vector3(0f, 1.68f, 0f);
+                head.transform.localScale = new Vector3(0.46f, 0.46f, 0.46f);
+                head.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.95f, 0.76f, 0.62f), 0.1f, 0.05f);
+                Destroy(head.GetComponent<Collider>());
+
+                GameObject backpack = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                backpack.name = "Tactical_Backpack";
+                backpack.transform.SetParent(player.transform);
+                backpack.transform.localPosition = new Vector3(0f, 1.15f, -0.34f);
+                backpack.transform.localScale = new Vector3(0.52f, 0.62f, 0.26f);
+                backpack.GetComponent<Renderer>().sharedMaterial = CreateLitMaterial(new Color(0.85f, 0.42f, 0.12f), 0.25f, 0.15f);
+                Destroy(backpack.GetComponent<Collider>());
+            }
+
+            Camera mainCam = Camera.main;
+            if (mainCam == null)
+            {
+                GameObject camObj = new GameObject("FreeFire_Main_Camera");
+                camObj.tag = "MainCamera";
+                camObj.transform.SetParent(worldRoot);
+                mainCam = camObj.AddComponent<Camera>();
+            }
+
+            FreeFireCamera ffCam = mainCam.GetComponent<FreeFireCamera>();
+            if (ffCam == null)
+            {
+                ffCam = mainCam.gameObject.AddComponent<FreeFireCamera>();
+            }
+            ffCam.target = player.transform;
         }
 
-        private Material CreateLitMaterial(Color color, float smoothness)
+        private void CreateChildBox(Transform parent, string name, Vector3 localPos, Vector3 localScale, Material mat)
         {
-            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
-            if (shader == null)
-            {
-                shader = Shader.Find("Standard");
-            }
-            Material mat = new Material(shader);
+            GameObject box = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            box.name = name;
+            box.transform.SetParent(parent);
+            box.transform.localPosition = localPos;
+            box.transform.localScale = localScale;
+            box.GetComponent<Renderer>().sharedMaterial = mat;
+        }
+
+        private Material CreateLitMaterial(Color color, float smoothness, float metallic)
+        {
+            Material mat = new Material(Shader.Find("Standard"));
             mat.color = color;
-            if (mat.HasProperty("_Smoothness"))
-            {
-                mat.SetFloat("_Smoothness", smoothness);
-            }
+            mat.SetFloat("_Glossiness", smoothness);
+            mat.SetFloat("_Metallic", metallic);
             return mat;
         }
     }
