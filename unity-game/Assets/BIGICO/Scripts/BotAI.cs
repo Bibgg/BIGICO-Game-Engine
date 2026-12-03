@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>
     /// Very simple enemy: wanders inside the arena, and when it can see the player it chases and shoots.

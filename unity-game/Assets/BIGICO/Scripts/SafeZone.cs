@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>
     /// The shrinking safe circle. Anyone registered who stands outside it takes damage every second.

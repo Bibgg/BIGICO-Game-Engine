@@ -2,7 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>A simple hitscan rifle with a magazine, reserve ammo and reload. Used by the player and bots.</summary>
     public class Weapon : MonoBehaviour
@@ -32,7 +32,6 @@ namespace Bigico.Game
             if (aimOrigin == null) aimOrigin = transform;
         }
 
-        /// <summary>Fires one shot in the given direction if allowed. Returns true if a shot was fired.</summary>
         public bool TryFire(Vector3 direction)
         {
             if (reloading || Time.time < nextFireTime) return false;
@@ -65,7 +64,6 @@ namespace Bigico.Game
             return true;
         }
 
-        /// <summary>Hook this to the Reload button's OnClick.</summary>
         public void Reload()
         {
             if (reloading || AmmoInMagazine >= magazineSize || ReserveAmmo <= 0) return;

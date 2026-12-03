@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>
     /// First-person movement: joystick to walk, look pad to turn, jump with gravity.
@@ -27,7 +27,6 @@ namespace Bigico.Game
             controller = GetComponent<CharacterController>();
         }
 
-        /// <summary>Hook this to the Jump button's OnClick.</summary>
         public void QueueJump()
         {
             jumpQueued = true;

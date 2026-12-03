@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-namespace Bigico.Game
+namespace BIGICO
 {
     /// <summary>
     /// Runs one offline match: spawns bots, shows the HUD, decides win or lose.
